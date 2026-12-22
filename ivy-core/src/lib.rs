@@ -15,6 +15,7 @@ extern crate alloc;
 #[doc(hidden)]
 pub mod __private {
     pub use embassy_sync;
+    pub use heapless;
     pub use paste;
     pub use static_cell;
 }
