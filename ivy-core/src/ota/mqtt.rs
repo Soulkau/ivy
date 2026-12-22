@@ -15,8 +15,11 @@ use crate::{
     },
 };
 
-const REPLY_TOPIC: &str = "ota/reply";
-const CALLBACK_TOPIC: &str = "ota/callbacks";
+#[derive(Clone, Copy)]
+pub struct MqttOtaSettings {
+    pub reply_topic: &'static str,
+    pub callback_topic: &'static str,
+}
 
 #[derive(Clone, Copy)]
 pub struct ChunkStreamSubscription<const C: usize> {
@@ -59,6 +62,7 @@ pub struct MqttOta<const C: usize> {
     request: Subscription<UpdateRequest, Postcard>,
     chunks: ChunkStreamSubscription<C>,
     mqtt: RawMqttHandle,
+    settings: MqttOtaSettings,
 }
 
 //TODO: handle mqtt errors
@@ -72,19 +76,30 @@ impl<const C: usize> OtaTransport<C> for MqttOta<C> {
 
     async fn send_reply(&mut self, bytes: &[u8]) {
         unsafe {
-            self.mqtt.publish(REPLY_TOPIC, bytes).await;
+            self.mqtt.publish(self.settings.reply_topic, bytes).await;
         }
     }
 
     async fn send_callback(&mut self, bytes: &[u8]) {
         unsafe {
-            self.mqtt.publish(CALLBACK_TOPIC, bytes).await;
+            self.mqtt.publish(self.settings.callback_topic, bytes).await;
         }
     }
 }
 
-pub async fn ota_mqtt_task<const C: usize>(handle: OtaHandle<C>, request: Subscription<UpdateRequest, Postcard>, chunks: ChunkStreamSubscription<C>, mqtt_handle: RawMqttHandle) -> ! {
+pub async fn ota_mqtt_task<const C: usize>(
+    handle: OtaHandle<C>,
+    request: Subscription<UpdateRequest, Postcard>,
+    chunks: ChunkStreamSubscription<C>,
+    mqtt_handle: RawMqttHandle,
+    settings: MqttOtaSettings,
+) -> ! {
     let client = OtaClient::new(handle);
-    let mut transport = MqttOta { request, chunks, mqtt: mqtt_handle };
+    let mut transport = MqttOta {
+        request,
+        chunks,
+        mqtt: mqtt_handle,
+        settings,
+    };
     client.run(&mut transport).await
 }
