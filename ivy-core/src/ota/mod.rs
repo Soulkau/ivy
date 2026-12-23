@@ -37,6 +37,23 @@ pub enum OtaResult {
     Nothing,
 }
 
+fn encode_callback<C: serde::Serialize>(callback: &C) -> OtaResult {
+    let mut out_buf = [0u8; 64];
+    match postcard::to_slice(callback, &mut out_buf) {
+        Ok(used) => match OtaBytes::from_slice(used) {
+            Ok(bytes) => OtaResult::Callback(bytes),
+            Err(_) => {
+                tracing::error!(tag = "ota", "callback does not fit in output buffer");
+                OtaResult::Nothing
+            }
+        },
+        Err(_) => {
+            tracing::error!(tag = "ota", "failed to encode protocol callback");
+            OtaResult::Nothing
+        }
+    }
+}
+
 #[actor_handle(OtaHandle)]
 pub trait OtaHandle<const C: usize> {
     async fn event(&self, event: OtaEvent<C>) -> OtaResult;
@@ -169,14 +186,14 @@ where
             return OtaResult::Nothing;
         };
 
-        //TODO: finish up assembler callbacks
-        let Ok(completed) = writer.write(&mut self.partition, &chunk) else {
+        //tells if update completed and if any callbacks need to be sent
+        let Ok(outcome) = writer.write_with_callback(&mut self.partition, &chunk) else {
             tracing::error!(tag = "ota", "failed to write chunk, dropping session");
             self.state = OtaState::Idle;
             return OtaResult::Nothing; // TODO: Flash error bytes
         };
 
-        if completed {
+        if outcome.completed {
             tracing::info!(tag = "ota", "all {} bytes received", size);
 
             let (matches, hash) = writer.verify(&mut self.partition, &request).unwrap();
@@ -195,10 +212,16 @@ where
             }
             tracing::info!(tag = "ota", "boot target set, update complete, ready to reboot");
             self.state = OtaState::Rebooting;
-            return OtaResult::Callback(Vec::new()); // TODO: success bytes
+            return match outcome.callback {
+                Some(callback) => encode_callback(&callback),
+                None => OtaResult::Nothing,
+            };
         }
 
-        OtaResult::Nothing // TODO: assembler callback -> OtaResult::Callback(bytes)
+        match outcome.callback {
+            Some(callback) => encode_callback(&callback),
+            None => OtaResult::Nothing,
+        }
     }
 }
 

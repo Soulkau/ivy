@@ -2330,6 +2330,7 @@ version = "0.1.0"
 dependencies = [
  "bitflags 2.13.1",
  "heapless 0.9.3",
+ "postcard",
  "serde",
  "sha2 0.11.1",
  "thiserror",
