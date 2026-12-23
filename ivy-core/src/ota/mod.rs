@@ -14,8 +14,8 @@ use crate::flash::FlashPartition;
 pub mod client;
 pub mod mqtt;
 
-/// The wire adds a length prefix to every chunk, so not all of C is data.
-const CHUNK_ENVELOPE: usize = 3;
+// Maximum postcard length prefix for a u16 chunk
+const CHUNK_PREFIX: usize = 3;
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -90,12 +90,12 @@ where
     P: OtaPlatform,
     [u8; FlashPartition::<F>::WRITE_SIZE]: Sized,
 {
-    /// Fails the build if C can't work as a chunk size.
-    const CHECK: () = assert!(C > CHUNK_ENVELOPE && C - CHUNK_ENVELOPE <= u16::MAX as usize); //Delte ts
+    /// Fails the build if C size is too small
+    const ASSERT_CHUNK_SIZE_TOO_SMALL: () = assert!(C > CHUNK_PREFIX && C - CHUNK_PREFIX <= u16::MAX as usize); //Delte ts
 
     pub fn new(partition: FlashPartition<F>, platform: P) -> Self {
-        let () = Self::CHECK;
-        tracing::debug!(tag = "ota", "creating ota module. chunk size {}, mtu {}, write size {}", C, C - CHUNK_ENVELOPE, F::WRITE_SIZE);
+        let () = Self::ASSERT_CHUNK_SIZE_TOO_SMALL;
+        tracing::debug!(tag = "ota", "creating ota module. chunk size {}, mtu {}, write size {}", C, C - CHUNK_PREFIX, F::WRITE_SIZE);
         Self {
             partition,
             platform,
@@ -116,7 +116,7 @@ where
         }
 
         let specs = DeviceSpecs {
-            mtu: (C - CHUNK_ENVELOPE) as u16,
+            mtu: (C - CHUNK_PREFIX) as u16,
             alignment: F::WRITE_SIZE as u16,
         };
 
