@@ -7,7 +7,7 @@ use embedded_storage::nor_flash::{NorFlash, ReadNorFlash};
 use heapless::Vec;
 use ivy_macros::actor_handle;
 use ivy_types::actor::Actor;
-use upit::{DeviceSpecs, OtaReply, UpdateChunk, UpdateError, UpdateRequest, UpdateResponse, UpitProtocol, flash::UpdateWriter, protocols::offset::OffsetProtocolV1};
+use upit::{DeviceSpecs, OtaReply, Protocol, UpdateChunk, UpdateError, UpdateRequest, UpdateResponse, flash::UpdateWriter, protocols::offset::OffsetProtocolV1};
 
 use crate::flash::FlashPartition;
 
@@ -43,7 +43,7 @@ pub trait OtaHandle<const C: usize> {
     async fn abort(&self);
 }
 
-pub enum OtaState<P: UpitProtocol> {
+pub enum OtaState<P: Protocol> {
     Idle,
     Progress {
         writer: UpdateWriter<P>,
@@ -56,7 +56,7 @@ pub enum OtaState<P: UpitProtocol> {
 //TODO: reboot after update is complete
 pub struct OtaModule<const C: usize, F, P, UP = OffsetProtocolV1>
 where
-    UP: UpitProtocol,
+    UP: Protocol,
     F: NorFlash + 'static,
     P: OtaPlatform + 'static,
 {
@@ -68,13 +68,13 @@ where
 
 impl<const C: usize, F, P, UP> OtaModule<C, F, P, UP>
 where
-    UP: UpitProtocol,
+    UP: Protocol,
     F: NorFlash + 'static,
     P: OtaPlatform,
     [u8; FlashPartition::<F>::WRITE_SIZE]: Sized,
 {
     /// Fails the build if C can't work as a chunk size.
-    const CHECK: () = assert!(C > CHUNK_ENVELOPE && C - CHUNK_ENVELOPE <= u16::MAX as usize);
+    const CHECK: () = assert!(C > CHUNK_ENVELOPE && C - CHUNK_ENVELOPE <= u16::MAX as usize); //Delte ts
 
     pub fn new(partition: FlashPartition<F>, platform: P) -> Self {
         let () = Self::CHECK;
@@ -204,7 +204,7 @@ where
 
 impl<const C: usize, F, P, UP> Actor for OtaModule<C, F, P, UP>
 where
-    UP: UpitProtocol,
+    UP: Protocol,
     F: NorFlash + 'static,
     P: OtaPlatform,
     [u8; FlashPartition::<F>::WRITE_SIZE]: Sized,
