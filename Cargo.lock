@@ -116,9 +116,9 @@ dependencies = [
 
 [[package]]
 name = "block-buffer"
-version = "0.12.1"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
+checksum = "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88"
 dependencies = [
  "hybrid-array",
 ]
@@ -249,9 +249,9 @@ dependencies = [
 
 [[package]]
 name = "cpufeatures"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
 dependencies = [
  "libc",
 ]
@@ -451,7 +451,7 @@ version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
- "block-buffer 0.12.1",
+ "block-buffer 0.12.3",
  "crypto-common 0.2.2",
 ]
 
@@ -1045,9 +1045,9 @@ checksum = "ec9d92d097f4749b64e8cc33d924d9f40a2d4eb91402b458014b781f5733d60f"
 
 [[package]]
 name = "hybrid-array"
-version = "0.4.15"
+version = "0.4.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"
+checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
 dependencies = [
  "typenum",
 ]
@@ -1314,7 +1314,7 @@ dependencies = [
 [[package]]
 name = "mqttrust"
 version = "1.0.0"
-source = "git+https://github.com/Soulkau/mqttrust.git#bece68afc32e7628c022ecc22793b5335444d316"
+source = "git+https://github.com/Soulkau/mqttrust.git#68e95d9365c8961a94cc981df2f24c1bab7b95f7"
 dependencies = [
  "bon",
  "embassy-futures",
@@ -1887,12 +1887,12 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.11.1"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
- "cpufeatures 0.3.1",
+ "cpufeatures 0.3.2",
  "digest 0.11.3",
 ]
 
@@ -2334,7 +2334,7 @@ dependencies = [
  "heapless 0.9.3",
  "postcard",
  "serde",
- "sha2 0.11.1",
+ "sha2 0.11.3",
  "thiserror",
 ]
 
@@ -2344,7 +2344,7 @@ version = "0.1.0"
 source = "git+https://github.com/Soulkau/upit?tag=v0.1.0#21ae71abde0321a14e39d51043dc03f27905ab92"
 dependencies = [
  "embedded-storage",
- "sha2 0.11.1",
+ "sha2 0.11.3",
  "upit-core",
 ]
 

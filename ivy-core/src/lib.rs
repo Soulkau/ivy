@@ -9,7 +9,7 @@ pub mod logger;
 pub mod mqtt;
 pub mod ota;
 pub mod wifi;
-
+pub use upit;
 extern crate alloc;
 
 #[doc(hidden)]
