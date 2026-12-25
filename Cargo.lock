@@ -2319,6 +2319,7 @@ dependencies = [
 [[package]]
 name = "upit"
 version = "0.1.0"
+source = "git+https://github.com/Soulkau/upit?tag=v0.1.0#21ae71abde0321a14e39d51043dc03f27905ab92"
 dependencies = [
  "upit-core",
  "upit-flash",
@@ -2327,6 +2328,7 @@ dependencies = [
 [[package]]
 name = "upit-core"
 version = "0.1.0"
+source = "git+https://github.com/Soulkau/upit?tag=v0.1.0#21ae71abde0321a14e39d51043dc03f27905ab92"
 dependencies = [
  "bitflags 2.13.1",
  "heapless 0.9.3",
@@ -2339,6 +2341,7 @@ dependencies = [
 [[package]]
 name = "upit-flash"
 version = "0.1.0"
+source = "git+https://github.com/Soulkau/upit?tag=v0.1.0#21ae71abde0321a14e39d51043dc03f27905ab92"
 dependencies = [
  "embedded-storage",
  "sha2 0.11.1",

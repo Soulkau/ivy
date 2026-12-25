@@ -10,7 +10,7 @@ exclude = [
     "templates"
 ]
 [workspace.dependencies]
-upit = {path = "../upit", features = ["flash"]}
+upit = { git = "https://github.com/Soulkau/upit", tag = "v0.1.0", features = ["flash"]}
 talky = { git = "https://github.com/Soulkau/Talky", rev = "dc0a09c" }
 
 # Main
