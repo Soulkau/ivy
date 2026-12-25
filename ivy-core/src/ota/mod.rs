@@ -61,6 +61,8 @@ fn encode_callback<C: serde::Serialize>(callback: &C) -> OtaResult {
 pub trait OtaHandle<const C: usize> {
     async fn event(&self, event: OtaEvent<C>) -> OtaResult;
     async fn abort(&self);
+    async fn rollback(&self);
+    async fn reboot(&self);
 }
 
 pub enum OtaState<P: Protocol> {
@@ -284,6 +286,13 @@ where
                     //TODO: implement aborting
                     self.state = OtaState::Idle;
                     c.ack().await;
+                }
+                OtaHandleCommand::Rollback(c) => {
+                    self.platform.rollback().unwrap();
+                    c.ack().await;
+                }
+                OtaHandleCommand::Reboot(_c) => {
+                    self.platform.reboot();
                 }
             }
         }
