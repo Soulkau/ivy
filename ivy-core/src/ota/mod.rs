@@ -101,7 +101,7 @@ where
     /// The platform range is absolute; [`FlashPartition`] translates it to partition-relative offsets.
     pub fn new(flash: &Flash<F>, platform: P) -> Self {
         let () = Self::ASSERT_CHUNK_SIZE_TOO_SMALL;
-        let inactive_range = platform.get_inactive_part_range();
+        let inactive_range = platform.inactive_part_range();
         let partition = flash.partition(inactive_range.clone());
         tracing::debug!(tag = "ota", "creating ota module. chunk size {}, mtu {}, write size {}", C, C - CHUNK_PREFIX, F::WRITE_SIZE);
         Self {
@@ -214,7 +214,7 @@ where
 
             tracing::info!("hashes match. written {} request {}", hash, request.hash);
 
-            if self.platform.set_active_part(self.inactive_range.clone()).is_err() {
+            if self.platform.set_boot_part(self.inactive_range.clone()).is_err() {
                 tracing::error!(tag = "ota", "failed to set active partition, dropping session");
                 self.state = OtaState::Idle;
                 return OtaResult::Nothing; // TODO: Platform error bytes
@@ -293,10 +293,10 @@ where
 /// Platform-specific partition and bootloader operations used by [`OtaModule`].
 pub trait OtaPlatform {
     /// Returns the absolute flash range of the inactive partition.
-    fn get_inactive_part_range(&self) -> Range<u32>;
+    fn inactive_part_range(&self) -> Range<u32>;
 
     /// Marks the partition at `range` as the next boot target.
-    fn set_active_part(&mut self, range: Range<u32>) -> Result<(), ()>;
+    fn set_boot_part(&mut self, range: Range<u32>) -> Result<(), ()>;
 
     /// Marks the currently running update as valid.
     ///
