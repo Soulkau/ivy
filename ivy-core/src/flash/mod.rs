@@ -14,10 +14,28 @@ pub struct Flash<F: NorFlash + 'static> {
     flash: &'static SynchronizedFlash<F>,
 }
 
+impl<F: NorFlash> Clone for Flash<F> {
+    fn clone(&self) -> Self {
+        Self { flash: self.flash }
+    }
+}
+
 impl<F: NorFlash> Flash<F> {
     pub fn new(flash: &'static SynchronizedFlash<F>) -> Self {
         Self { flash }
     }
+
+    /// Runs a closure with exclusive access to the underlying flash.
+    ///
+    /// This allows platform operations to share the same synchronized flash as
+    /// the partitions created by [`Flash::partition`].
+    pub fn with_flash<R>(&self, f: impl FnOnce(&mut F) -> R) -> R {
+        self.flash.lock(|cell| {
+            let mut flash = cell.borrow_mut();
+            f(&mut flash)
+        })
+    }
+
     /// Creates new partition
     pub fn partition(&self, range: Range<u32>) -> FlashPartition<F> {
         FlashPartition::new(self.flash, range)
@@ -39,9 +57,13 @@ impl<F: NorFlash> FlashPartition<F> {
     fn offset(&self) -> u32 {
         self.range.start
     }
-    /// Parition size in butes
+    /// Parition size in bytes
     fn size(&self) -> u32 {
         self.range.end - self.range.start
+    }
+
+    pub fn wipe(&mut self) -> Result<(), F::Error> {
+        self.erase(0, self.size())
     }
 }
 

@@ -7,6 +7,7 @@ pub mod codecs;
 pub mod flash;
 pub mod logger;
 pub mod mqtt;
+pub mod ota;
 pub mod wifi;
 
 extern crate alloc;
@@ -14,6 +15,7 @@ extern crate alloc;
 #[doc(hidden)]
 pub mod __private {
     pub use embassy_sync;
+    pub use heapless;
     pub use paste;
     pub use static_cell;
 }

@@ -82,3 +82,57 @@ where
         Ok(())
     }
 }
+
+/// Copies a string made at runtime into static storage, so you get a `&'static str`.
+///
+/// Use it when a topic is only known at runtime, like one with a device ID in it.
+///
+/// # Usage
+///
+/// The default size is 64 bytes:
+///
+/// ```rust,ignore
+/// let text = heapless::format!(64; "devices/{}/ota", device_id).unwrap();
+/// let update_topic = topic!(text.as_str());
+/// ```
+///
+/// Or give your own size:
+///
+/// ```rust,ignore
+/// let long_topic = topic!(text.as_str(), 128);
+/// ```
+///
+/// # Expansion
+///
+/// `topic!(text)` turns into roughly this:
+///
+/// ```rust,ignore
+/// {
+///     static __TOPIC: StaticCell<heapless::String<64>> = StaticCell::new();
+///
+///     let value: &str = &text;
+///     let owned = heapless::String::<64>::try_from(value).expect("topic too long");
+///
+///     __TOPIC.init(owned).as_str()
+/// }
+/// ```
+///
+/// # Panics
+///
+/// - The string is longer than the size (counted in bytes).
+/// - The same `topic!` line runs twice, because its storage can only be filled once.
+///   Don't put it in loops, retries, or functions you call more than once.
+#[macro_export]
+macro_rules! topic {
+    ($topic:expr $(,)?) => {
+        $crate::topic!($topic, 64)
+    };
+    ($topic:expr, $size:expr $(,)?) => {{
+        static __TOPIC: $crate::__private::static_cell::StaticCell<$crate::__private::heapless::String<{ $size }>> = $crate::__private::static_cell::StaticCell::new();
+
+        let value: &str = &$topic;
+        let owned = $crate::__private::heapless::String::<{ $size }>::try_from(value).expect("topic too long");
+
+        __TOPIC.init(owned).as_str()
+    }};
+}
