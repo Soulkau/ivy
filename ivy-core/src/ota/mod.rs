@@ -1,4 +1,4 @@
-use core::marker::PhantomData;
+use core::{marker::PhantomData, ops::Range};
 
 use alloc::borrow::Cow;
 use embassy_futures::select::{Either, select};
@@ -9,13 +9,16 @@ use ivy_macros::actor_handle;
 use ivy_types::actor::Actor;
 use upit::{DeviceSpecs, OtaReply, Protocol, UpdateChunk, UpdateError, UpdateRequest, UpdateResponse, flash::UpdateWriter, protocols::offset::OffsetProtocolV1};
 
-use crate::flash::FlashPartition;
+use crate::flash::{Flash, FlashPartition};
 
 pub mod client;
 pub mod mqtt;
 
 // Maximum postcard length prefix for a u16 chunk
 const CHUNK_PREFIX: usize = 3;
+
+/// How long to wait before rebooting, so the transport can publish the final reply.
+const REBOOT_GRACE: Duration = Duration::from_millis(500);
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -70,7 +73,6 @@ pub enum OtaState<P: Protocol> {
     Rebooting,
 }
 
-//TODO: reboot after update is complete
 pub struct OtaModule<const C: usize, F, P, UP = OffsetProtocolV1>
 where
     UP: Protocol,
@@ -79,6 +81,7 @@ where
 {
     protocol: PhantomData<UP>,
     partition: FlashPartition<F>,
+    inactive_range: Range<u32>,
     state: OtaState<UP>,
     platform: P,
 }
@@ -93,11 +96,17 @@ where
     /// Fails the build if C size is too small
     const ASSERT_CHUNK_SIZE_TOO_SMALL: () = assert!(C > CHUNK_PREFIX && C - CHUNK_PREFIX <= u16::MAX as usize); //Delte ts
 
-    pub fn new(partition: FlashPartition<F>, platform: P) -> Self {
+    /// Creates a module that writes to the platform's inactive partition.
+    ///
+    /// The platform range is absolute; [`FlashPartition`] translates it to partition-relative offsets.
+    pub fn new(flash: &Flash<F>, platform: P) -> Self {
         let () = Self::ASSERT_CHUNK_SIZE_TOO_SMALL;
+        let inactive_range = platform.get_inactive_part_range();
+        let partition = flash.partition(inactive_range.clone());
         tracing::debug!(tag = "ota", "creating ota module. chunk size {}, mtu {}, write size {}", C, C - CHUNK_PREFIX, F::WRITE_SIZE);
         Self {
             partition,
+            inactive_range,
             platform,
             state: OtaState::Idle,
             protocol: PhantomData,
@@ -169,7 +178,7 @@ where
 
         OtaResult::RequestResult(bytes)
     }
-    //FIXME: state switching (reboot, after failed hash verification)
+    // TODO: reset the session after failed hash verification
     fn handle_chunk(&mut self, raw: OtaChunk<C>) -> OtaResult {
         tracing::trace!(tag = "ota", "got raw chunk, {} bytes", raw.data.len());
 
@@ -205,12 +214,12 @@ where
 
             tracing::info!("hashes match. written {} request {}", hash, request.hash);
 
-            if self.platform.set_boot_target().is_err() {
-                tracing::error!(tag = "ota", "failed to set boot target, dropping session");
+            if self.platform.set_active_part(self.inactive_range.clone()).is_err() {
+                tracing::error!(tag = "ota", "failed to set active partition, dropping session");
                 self.state = OtaState::Idle;
                 return OtaResult::Nothing; // TODO: Platform error bytes
             }
-            tracing::info!(tag = "ota", "boot target set, update complete, ready to reboot");
+            tracing::info!(tag = "ota", "active partition set, update complete, ready to reboot");
             self.state = OtaState::Rebooting;
             return match outcome.callback {
                 Some(callback) => encode_callback(&callback),
@@ -265,6 +274,10 @@ where
 
                     tracing::trace!(tag = "ota", "replying to event");
                     c.reply(reply).await;
+                    if matches!(self.state, OtaState::Rebooting) {
+                        Timer::after(REBOOT_GRACE).await; // let the transport publish the final reply
+                        self.platform.reboot();
+                    }
                 }
                 OtaHandleCommand::Abort(c) => {
                     tracing::info!(tag = "ota", "abort requested, dropping session");
@@ -277,8 +290,24 @@ where
     }
 }
 
-//TODO: Finish platform implementation
+/// Platform-specific partition and bootloader operations used by [`OtaModule`].
 pub trait OtaPlatform {
-    fn set_boot_target(&mut self) -> Result<(), ()>;
+    /// Returns the absolute flash range of the inactive partition.
+    fn get_inactive_part_range(&self) -> Range<u32>;
+
+    /// Marks the partition at `range` as the next boot target.
+    fn set_active_part(&mut self, range: Range<u32>) -> Result<(), ()>;
+
+    /// Marks the currently running update as valid.
+    ///
+    /// Not called by the OTA flow yet.
+    fn confirm_update(&mut self) -> Result<(), ()>;
+
+    /// Restores the previous partition.
+    ///
+    /// Not called by the OTA flow yet.
+    fn rollback(&mut self) -> Result<(), ()>;
+
+    /// Reboots into the selected partition.
     fn reboot(&mut self) -> !;
 }
